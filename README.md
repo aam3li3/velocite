@@ -80,3 +80,7 @@ Exemple : sortie de concert, un mardi soir de pluie, 3 vélos restants :
 curl -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" \
   -d '{"heure":22,"jour_semaine":"mardi","vacances_scolaires":0,"jour_ferie":0,"meteo":"pluie","temperature":9.5,"velos_dispo":3,"evenement_arena":"concert"}'
 ```
+
+## Défauts trouvés
+
+(à compléter au fil des étapes)
