@@ -109,3 +109,40 @@ correspond à une branche/PR) :
   l'API avec une erreur 500 au lieu d'être rejeté proprement. Corrigé en décrivant les
   règles de validation dans le modèle Pydantic `Releve` (`Literal`, bornes `Field`,
   `extra="forbid"`) : l'API répond maintenant 422 avec le détail de l'erreur.
+
+## Preuves (Docker, versions, API)
+
+Captures prises sur Windows après `docker compose up -d --build` (voir `compose.yaml`).
+
+**Les deux images versionnées (`docker images velocite`) :**
+
+![docker images velocite](captures/docker-images.png)
+
+**Bascule entre les versions 1.1.0 et 1.0.0 (retour arrière), via `/health`:**
+
+```bash
+$env:VERSION = "1.1.0"; docker compose up -d --no-build; curl.exe http://127.0.0.1:8000/health
+$env:VERSION = "1.0.0"; docker compose up -d --no-build; curl.exe http://127.0.0.1:8000/health
+```
+
+![bascule de version](captures/bascule-version.png)
+
+**Conteneur en bonne santé (`docker compose ps`) :**
+
+![docker compose ps healthy](captures/compose-ps-healthy.png)
+
+**Utilisateur non-root dans le conteneur (bonus) :**
+
+```bash
+docker compose exec api whoami   # -> velo
+```
+
+![whoami non-root](captures/whoami-non-root.png)
+
+**`/predict` avec un relevé valide (200) :**
+
+![curl relevé valide 200](captures/curl-releve-valide-200.png)
+
+**`/predict` avec une météo inconnue (422) :**
+
+![curl météo neige 422](captures/curl-meteo-neige-422.png)
