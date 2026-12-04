@@ -28,6 +28,7 @@ def test_health(api):
     reponse = api.get("/health")
     assert reponse.status_code == 200
     assert reponse.json()["status"] == "ok"
+    assert "version" in reponse.json()
 
 
 def test_predict(api):
@@ -37,5 +38,19 @@ def test_predict(api):
 
 
 def test_refuse_une_meteo_inconnue(api):
-    # Avec le kit de départ, l'API répond 500 : corrigé à l'étape 6 (validation pydantic)
-    pytest.skip("à compléter à l'étape 6")
+    reponse = api.post("/predict", json=RELEVE | {"meteo": "neige"})
+    assert reponse.status_code == 422
+
+
+@pytest.mark.parametrize("modif", [
+    {"heure": 25},
+    {"heure": -1},
+    {"velos_dispo": -3},
+    {"jour_semaine": "lundy"},
+    {"evenement_arena": "match"},
+    {"vacances_scolaires": 2},
+    {"champ_inconnu": 1},
+])
+def test_refuse_les_releves_invalides(api, modif):
+    reponse = api.post("/predict", json=RELEVE | modif)
+    assert reponse.status_code == 422
