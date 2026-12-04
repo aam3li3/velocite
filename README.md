@@ -85,4 +85,27 @@ curl -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" \
 
 ## Défauts trouvés
 
-(à compléter au fil des étapes)
+Défauts du prototype de départ, trouvés et corrigés au fil des étapes (chaque ligne
+correspond à une branche/PR) :
+
+- **Graines aléatoires non fixées** (`fix/graines`) : le découpage train/test
+  (`train_test_split`) et l'entraînement (`RandomForestClassifier`) n'utilisaient pas
+  `params["seed"]`. Deux exécutions de la même chaîne donnaient donc des métriques
+  différentes. Corrigé en passant `random_state=params["seed"]` aux deux.
+- **Dépendances non épinglées** (`fix/versions`) : `requirements.txt` ne fixait aucune
+  version (`numpy`, `pandas`, `scikit-learn`...), donc une nouvelle version publiée en
+  amont peut casser le projet sans prévenir. Corrigé en épinglant chaque dépendance
+  (`numpy==2.5.5`, etc.).
+- **Aucune vérification des données en entrée de la chaîne** (`feat/run-sh`) :
+  `data/raw/releves.csv` pouvait être modifié ou corrompu sans que personne ne s'en
+  rende compte avant l'entraînement. Corrigé en ajoutant `src/verifier_donnees.py`
+  (contrôle de l'empreinte md5) en première étape de `run.sh`.
+- **Aucune porte de qualité avant mise en service** (`feat/qualite`) : un modèle moins
+  bon qu'avant (AUC ou F1 en baisse) pouvait être déployé sans qu'on ne le détecte.
+  Corrigé en ajoutant `src/verifier_qualite.py`, qui fait échouer la chaîne (`run.sh`)
+  si les métriques passent sous un seuil.
+- **L'API ne validait pas les relevés reçus** (`feat/docker-api`) : un relevé invalide
+  (`meteo` inconnue, `heure` hors de 0-23, champ manquant ou inconnu...) faisait planter
+  l'API avec une erreur 500 au lieu d'être rejeté proprement. Corrigé en décrivant les
+  règles de validation dans le modèle Pydantic `Releve` (`Literal`, bornes `Field`,
+  `extra="forbid"`) : l'API répond maintenant 422 avec le détail de l'erreur.
