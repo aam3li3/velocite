@@ -3,6 +3,21 @@
 Toutes les évolutions notables du service VéloCité.
 Métriques mesurées sur le jeu de test (269 relevés, graine 42).
 
+## [1.1.0] - 2026-12-05
+
+### Modifié
+- `max_depth` : 8 -> 12 (arbres plus profonds).
+
+### Métriques (avant / après)
+| | accuracy | f1 | roc_auc |
+|---|---|---|---|
+| 1.0.0 | 0.7807 | 0.5874 | 0.8588 |
+| 1.1.0 | 0.8141 | 0.6154 | 0.8524 |
+
+### Décision
+La 1.1.0 repère mieux les stations qui vont se vider (F1 +2,8 points, accuracy +3,3 points), pour un ROC AUC à peine plus bas (-0,6 point) et toujours au-dessus du seuil de 0,80.
+Nous la gardons en service : prévenir qu une station va se vider est le but de VéloCité.
+
 ## [1.0.0] - 2026-12-05
 
 Première version livrable : le prototype rendu reproductible, testé, vérifié par la CI et conteneurisé.
