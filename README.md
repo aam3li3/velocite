@@ -52,7 +52,15 @@ src/train.py               entraînement -> models/model.pkl
 src/evaluate.py            évaluation -> metrics.json
 src/predict.py             prédiction sur un CSV
 app/main.py                API FastAPI (/health, /predict)
-tests/                     tests pytest (test_api.py : squelette à compléter)
+src/verifier_donnees.py    contrôle md5 des données brutes
+src/verifier_qualite.py    porte de qualité (seuils de params.yaml)
+run.sh                     chaîne complète
+tests/                     tests pytest : données, qualité, API (21 tests)
+Dockerfile, compose.yaml   image et service (healthcheck)
+VERSION, CHANGELOG.md      version livrée et journal des versions
+.github/workflows/ci.yml   intégration continue
+exemples/                  relevés JSON pour tester /predict avec curl
+captures/                  preuves (Docker, versions, API)
 ```
 
 ## Relancer le projet depuis un poste neuf
