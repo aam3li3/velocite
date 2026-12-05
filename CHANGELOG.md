@@ -16,7 +16,7 @@ Métriques mesurées sur le jeu de test (269 relevés, graine 42).
 
 ### Décision
 La 1.1.0 repère mieux les stations qui vont se vider (F1 +2,8 points, accuracy +3,3 points), pour un ROC AUC à peine plus bas (-0,6 point) et toujours au-dessus du seuil de 0,80.
-Nous la gardons en service : prévenir qu une station va se vider est le but de VéloCité.
+Nous la gardons en service : prévenir qu'une station va se vider est le but de VéloCité.
 
 ## [1.0.0] - 2026-12-05
 
@@ -26,7 +26,6 @@ Première version livrable : le prototype rendu reproductible, testé, vérifié
 - Graines aléatoires lues dans `params.yaml` (`train_test_split` et `RandomForestClassifier`) : deux lancements donnent les mêmes métriques.
 - Versions des dépendances épinglées avec `==` dans `requirements.txt`.
 - L'API renvoie 422 (et non 500) pour un relevé invalide (météo inconnue, heure hors 0-23, champ inconnu...).
-- Fins de ligne figées (`.gitattributes`) : même empreinte md5 sous Windows, Mac et Linux.
 
 ### Ajouté
 - `run.sh` : vérification md5 des données, préparation, entraînement, évaluation, porte de qualité.
