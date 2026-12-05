@@ -55,33 +55,83 @@ app/main.py                API FastAPI (/health, /predict)
 tests/                     tests pytest (test_api.py : squelette à compléter)
 ```
 
-## Installation (Python 3.12 conseillé)
+## Relancer le projet depuis un poste neuf
+
+Python 3.12 et Docker sont nécessaires. Toujours depuis la racine du projet.
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate          # Windows : .venv\Scripts\activate
-pip install -r requirements.txt
+git clone https://github.com/aam3li3/velocite.git
+cd velocite
+python3.12 -m venv .venv
+source .venv/bin/activate          # Windows : .venv\Scripts\Activate.ps1
+pip install -r requirements.txt    # versions épinglées avec ==
+./run.sh                           # md5 des données, préparation, entraînement, évaluation, porte de qualité
+pytest -v                          # 21 tests : données, porte de qualité, API
+docker compose up -d --build       # API sur http://127.0.0.1:8000 (doc : /docs)
+docker compose ps                  # STATUS : healthy
+docker compose down                # arrêter
 ```
 
-Sur Mac, `md5sum` n'existe pas : `md5 -r fichier` donne la même empreinte.
+Sous Windows (PowerShell), `./run.sh` ne se lance pas : exécuter ses 5 lignes `python src/...` une par une.
 
-## Utilisation (toujours depuis la racine du projet)
+Exemple : sortie de concert, un mardi soir de pluie, 3 vélos restants (fichier `exemples/releve.json`) :
 
 ```bash
-python src/prepare.py
-python src/train.py
-python src/evaluate.py
-python src/predict.py data/raw/releves.csv
-pytest                             # test_api.py : 2 tests « skipped » à compléter
-uvicorn app.main:app --port 8000   # puis http://127.0.0.1:8000/docs
+curl -i -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" -d @exemples/releve.json
+# HTTP/1.1 200 OK   {"risque":0.74,"vide_dans_1h":true}
+curl -i -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" -d @exemples/neige.json
+# HTTP/1.1 422 Unprocessable Entity   (meteo doit être soleil, nuageux ou pluie)
 ```
 
-Exemple : sortie de concert, un mardi soir de pluie, 3 vélos restants :
+## Métriques et reproductibilité
 
-```bash
-curl -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" \
-  -d '{"heure":22,"jour_semaine":"mardi","vacances_scolaires":0,"jour_ferie":0,"meteo":"pluie","temperature":9.5,"velos_dispo":3,"evenement_arena":"concert"}'
-```
+Avant correction (prototype de départ, sans graines) : deux lancements de suite, deux résultats différents.
+
+| Lancement | accuracy | f1 | roc_auc |
+|---|---|---|---|
+| 1 | 0.8216 | 0.6418 | 0.872 |
+| 2 | 0.7993 | 0.5909 | 0.873 |
+
+Après correction (graines lues dans `params.yaml`) : deux `./run.sh` de suite donnent exactement les mêmes métriques. Le résultat est aussi identique dans un clone neuf du dépôt, et sur Windows comme sur Mac.
+
+| Version | accuracy | f1 | roc_auc |
+|---|---|---|---|
+| 1.0.0 (`max_depth` 8) | 0.7807 | 0.5874 | 0.8588 |
+| 1.1.0 (`max_depth` 12) | 0.8141 | 0.6154 | 0.8524 |
+
+Les données sont vérifiées à chaque lancement : si `data/raw/releves.csv` est modifié, son empreinte md5 change et `run.sh` s'arrête dès la 1re étape.
+
+## Seuils de qualité (porte de qualité)
+
+Dans `params.yaml` : `roc_auc_min: 0.80` et `f1_min: 0.50`. `src/verifier_qualite.py` arrête `run.sh` (et donc la CI) si le modèle est en dessous.
+
+- **ROC AUC ≥ 0,80** : un modèle qui répond au hasard obtient 0,50. On exige un modèle qui classe nettement mieux les heures à risque.
+- **F1 ≥ 0,50** : environ 20 % des heures sont « vide dans l'heure ». Un modèle naïf qui répond toujours « vide » obtient un F1 de 0,33. On exige nettement mieux.
+- Les seuils sont un peu sous nos scores (0,85 et 0,59) : une petite variation passe, mais un modèle nettement dégradé est refusé. Preuve : avec `f1_min: 0.60`, `run.sh` s'arrête sur « Qualité INSUFFISANTE : f1 = 0.5874 < 0.6 ».
+
+## Intégration continue
+
+À chaque push sur `main` et à chaque pull request, GitHub Actions (`.github/workflows/ci.yml`) :
+
+1. installe le projet sur une machine Ubuntu neuve ;
+2. lance `./run.sh` puis `pytest -v` ;
+3. construit l'image Docker et vérifie que `/health` répond.
+
+Le badge en haut de cette page affiche l'état du dernier passage sur `main`.
+
+## Versions
+
+| Étiquette | Image | Changement |
+|---|---|---|
+| `v1.0.0` | `velocite:1.0.0` | prototype corrigé (étapes 1 à 6) |
+| `v1.1.0` | `velocite:1.1.0` | `max_depth` 8 -> 12 (un seul réglage) |
+
+**La v1.1.0 est-elle meilleure ?** Elle repère mieux les stations qui vont se vider (F1 0,5874 -> 0,6154, accuracy 0,7807 -> 0,8141), pour un ROC AUC à peine plus bas (0,8588 -> 0,8524), qui reste au-dessus du seuil.
+**La garderiez-vous ?** Oui : prévenir à temps qu'une station va se vider est le but de VéloCité. Si besoin, le retour à la 1.0.0 prend une commande (voir la bascule ci-dessous). Détail dans `CHANGELOG.md`.
+
+## Bonus
+
+- **Image non-root** : le service tourne dans le conteneur avec l'utilisateur `velo` (instruction `USER` du Dockerfile) et non `root`. Si quelqu'un prenait le contrôle de l'API, il n'aurait pas les droits d'administrateur dans le conteneur. Preuve : `docker compose exec api whoami` répond `velo` (capture ci-dessous).
 
 ## Défauts trouvés
 
